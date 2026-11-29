@@ -2,15 +2,15 @@ VENV := .venv
 PYTHON ?= $(if $(wildcard $(VENV)/bin/python),$(VENV)/bin/python,python3)
 export PYTHONPATH := $(CURDIR)
 
-.PHONY: setup sync ssh smoke test bench replicas app
+.PHONY: setup sync ssh cluster smoke test repl harness app-harness observe dashboards locust crew kernel evict warmup
 
 setup:
 	$(PYTHON) -m venv $(VENV)
 	$(VENV)/bin/pip install -U pip
 	$(VENV)/bin/pip install -r requirements.txt
 	@echo
-	@echo "Mac:     bash setup/sync_to_lambda.sh && bash setup/ssh.sh"
-	@echo "Lambda:  bash setup/lambda_setup.sh && bash setup/launch_replicas.sh && make smoke"
+	@echo "Mac:     make sync && make ssh"
+	@echo "Lambda:  bash setup/lambda_setup.sh && bash setup/lambda_cluster.sh && make smoke"
 
 sync:
 	bash setup/sync_to_lambda.sh
@@ -18,17 +18,43 @@ sync:
 ssh:
 	bash setup/ssh.sh
 
-replicas:
-	bash setup/launch_replicas.sh
+cluster:
+	bash setup/lambda_cluster.sh
 
 smoke:
-	bash setup/smoke_test.sh
+	bash setup/smoke_sliced.sh
 
 test:
 	$(PYTHON) -m pytest tests/
 
-app:
-	$(PYTHON) app.py
+kernel:
+	$(PYTHON) -m kernels.engineering --q 128 --kv 2048
 
-bench:
-	$(PYTHON) -m bench.report --replicas http://127.0.0.1:8001,http://127.0.0.1:8002 --queries 12 --workers 4
+evict:
+	$(PYTHON) -m router.kv_eviction --policy prefix_protect --need 1024
+
+warmup:
+	$(PYTHON) -m router.warmup --budget 1500 --prefix 256
+
+repl:
+	$(PYTHON) -m gateway.repl
+
+harness:
+	$(PYTHON) -m gateway.harness --list
+
+app-harness:
+	$(PYTHON) -m app.harness --list
+
+dashboards:
+	$(PYTHON) -m observability.dashboards
+
+observe:
+	bash setup/day2_observability.sh
+
+locust:
+	$(PYTHON) -m pip install -q -r requirements-load.txt
+	$(PYTHON) -m locust -f app/locustfile.py
+
+crew:
+	$(PYTHON) -m pip install -q -r requirements-load.txt
+	$(PYTHON) -m app.crew_flood --rounds 24 --workers 8

@@ -2,21 +2,22 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$ROOT"
-
 if [[ -f "$ROOT/.env" ]]; then
   set -a
   source "$ROOT/.env"
   set +a
 fi
-
-if [[ -z "${LAMBDA:-}" ]]; then
-  echo "Set LAMBDA in $ROOT/.env" >&2
-  exit 1
-fi
-if [[ -z "${LAMBDA_SSH_KEY:-}" || ! -f "$LAMBDA_SSH_KEY" ]]; then
-  echo "Set LAMBDA_SSH_KEY in $ROOT/.env to a real private key file" >&2
-  exit 1
-fi
-
-exec ssh -i "$LAMBDA_SSH_KEY" -o StrictHostKeyChecking=accept-new -t "$LAMBDA" 'mkdir -p ~/class5b; cd ~/class5b; exec bash -l'
+exec ssh -i "$LAMBDA_SSH_KEY" \
+  -o StrictHostKeyChecking=accept-new \
+  -o ExitOnForwardFailure=no \
+  -o ServerAliveInterval=30 \
+  -o ServerAliveCountMax=6 \
+  -L 8000:127.0.0.1:8000 \
+  -L 8001:127.0.0.1:8001 \
+  -L 8080:127.0.0.1:8080 \
+  -L 50051:127.0.0.1:50051 \
+  -L 30030:127.0.0.1:30030 \
+  -L 30080:127.0.0.1:30080 \
+  -L 31495:127.0.0.1:31495 \
+  -t "$LAMBDA" \
+  'mkdir -p ~/class10; cd ~/class10; exec bash -l'

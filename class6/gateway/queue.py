@@ -1,11 +1,17 @@
 from __future__ import annotations
 
-from gateway import config as cfg
-from gateway.state import QueueItem
+from gateway.types import Handoff, Request
 
+def enqueue(handoff: Handoff, req: Request) -> tuple[dict | None, dict | None]:
 
-def queue_key(item: QueueItem, now: float) -> tuple:
-    starved = item.passed_over >= cfg.MAX_OVERTAKES
-    long = 0 if starved or item.n_in < cfg.LONG_PROMPT_TOKENS else 1
-    slack = (item.deadline_at - now) - cfg.AGING_GAIN * item.passed_over
-    return (long, slack, item.enqueued_at)
+    if handoff.decode is handoff.prefill:
+        out = handoff.prefill.enqueue(req, phase="both")
+        return None, out if isinstance(out, dict) else None
+    out_p = handoff.prefill.enqueue(req, phase="prefill")
+    hop = None
+    bus = getattr(handoff.prefill, "bus", None) or getattr(handoff.decode, "bus", None)
+    if bus is not None and hasattr(bus, "transfer"):
+        hop = bus.transfer(handoff.prefill.id, handoff.decode.id, req)
+    out_d = handoff.decode.enqueue(req, phase="decode")
+    completion = out_d if isinstance(out_d, dict) else out_p if isinstance(out_p, dict) else None
+    return hop, completion
