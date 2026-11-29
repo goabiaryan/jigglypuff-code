@@ -1,4 +1,4 @@
-# Class 10
+# Class 6
 
 Class 9b stack plus three new files:
 
@@ -23,7 +23,7 @@ Lambda's cloud firewall only allows SSH. Leave the Step 2 SSH session open — i
 Mac terminal.
 
 ```
-cd class-code/class10
+cd jigglypuff-code/class6
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -U pip && pip install -r requirements.txt
@@ -41,7 +41,7 @@ Expect green tests. Kernel print: `naive/flash` is large on long prefill, small 
 
 ### Step 1
 
-Mac terminal, already in `class-code/class10`.
+Mac terminal, already in `jigglypuff-code/class6`.
 
 ```
 bash setup/sync_to_lambda.sh
@@ -57,7 +57,7 @@ bash setup/ssh.sh
 
 ### Step 3
 
-Same terminal — prompt is now `ubuntu@…:~/class10$`. Do not open another terminal.
+Same terminal — prompt is now `ubuntu@…:~/class6$`. Do not open another terminal.
 
 ```
 bash setup/lambda_setup.sh
@@ -116,7 +116,7 @@ Same browser tab. In the model picker choose **text** (or **vision**). Send one 
 Same Mac terminal as Step 7.
 
 ```
-cd class-code/class10
+cd jigglypuff-code/class6
 ```
 
 ### Step 10
@@ -258,7 +258,7 @@ New Mac terminal (local), or the Step 7 Mac terminal. Do not SSH.
 open http://127.0.0.1:31495
 ```
 
-Log in as `admin` with the password from Step 23. Dashboards are under **Dashboards** — names start with `Class 10 /`. They stay mostly flat until Locust is running.
+Log in as `admin` with the password from Step 23. Dashboards are under **Dashboards** — names start with `Class 6 /`. They stay mostly flat until Locust is running.
 
 ---
 
@@ -310,18 +310,18 @@ ORCH_URL=http://127.0.0.1:8080/v1 python -m app.crew_flood --rounds 48 --workers
 
 ### Step 30
 
-Mac browser, Grafana already open at http://127.0.0.1:31495. Open the Class 10 dashboards in this order:
+Mac browser, Grafana already open at http://127.0.0.1:31495. Open the Class 6 dashboards in this order:
 
-1. Class 10 / Cluster
-2. Class 10 / Success and failures
-3. Class 10 / Overview (metrics.py)
-4. Class 10 / Gateway + admission
-5. Class 10 / Router
-6. Class 10 / KEDA
-7. Class 10 / HAMi slices
-8. Class 10 / Mooncake KV
-9. Class 10 / Pods and replicas
-10. Class 10 / vLLM
+1. Class 6 / Cluster
+2. Class 6 / Success and failures
+3. Class 6 / Overview (metrics.py)
+4. Class 6 / Gateway + admission
+5. Class 6 / Router
+6. Class 6 / KEDA
+7. Class 6 / HAMi slices
+8. Class 6 / Mooncake KV
+9. Class 6 / Pods and replicas
+10. Class 6 / vLLM
 
 Mooncake hops stay `0` until Step 16 `hop`. Evicts stay `0` until Step 17 `evict`. Overflow / sticky stay `0` unless those paths fire.
 

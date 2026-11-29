@@ -25,7 +25,7 @@ def test_dashboards_cover_each_layer() -> None:
     for name, builder in DASHBOARDS.items():
         path = DEST / f"{name}.json"
         payload = json.loads(path.read_text())
-        assert payload["uid"].startswith("class10-")
+        assert payload["uid"].startswith("class6-")
         assert payload == builder()
         blob = json.dumps(payload)
         for metric in METRIC_NAMES[name]:

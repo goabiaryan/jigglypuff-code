@@ -15,13 +15,13 @@ if [[ -z "${LAMBDA:-}" || -z "${LAMBDA_SSH_KEY:-}" || ! -f "$LAMBDA_SSH_KEY" ]];
   exit 1
 fi
 
-echo "Sync Mac → $LAMBDA:~/class10/"
-ssh -i "$LAMBDA_SSH_KEY" -o StrictHostKeyChecking=accept-new "$LAMBDA" "mkdir -p ~/class10"
+echo "Sync Mac → $LAMBDA:~/class6/"
+ssh -i "$LAMBDA_SSH_KEY" -o StrictHostKeyChecking=accept-new "$LAMBDA" "mkdir -p ~/class6"
 rsync -avz -e "ssh -i $LAMBDA_SSH_KEY -o StrictHostKeyChecking=accept-new" \
   --exclude '.venv' \
   --exclude '__pycache__' \
   --exclude '.pytest_cache' \
   --exclude '.env' \
   ./ \
-  "$LAMBDA:~/class10/"
+  "$LAMBDA:~/class6/"
 echo "Synced."

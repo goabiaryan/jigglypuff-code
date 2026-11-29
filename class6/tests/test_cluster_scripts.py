@@ -30,7 +30,7 @@ def test_day1_cluster_has_keda_not_grafana() -> None:
     assert "sidecar" in grafana
     assert "grafana_dashboard" in grafana
     assert "helm upgrade --install grafana" in day2
-    assert "class10-dashboards" in day2
+    assert "class6-dashboards" in day2
     assert "python3 -m observability.dashboards" in day2
     assert "dcgm-exporter" in day2
     assert "keda" in day2.lower()
