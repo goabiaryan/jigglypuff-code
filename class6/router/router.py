@@ -6,6 +6,7 @@ import time
 from collections.abc import Callable, Sequence
 
 from gateway.metrics import METRICS
+from gateway.signals import place_score, score_load
 from router.planner import plan as plan_replicas
 from gateway.types import (
     KV_SATURATION,
@@ -190,13 +191,7 @@ class Router:
         elif mode == "max" or len(scored) == 1:
             chosen = max(scored, key=lambda t: t[0])[1]
         else:
-            ranked = sorted(scored, key=lambda t: t[0], reverse=True)
-            top = ranked[: max(TOP_K, 2)]
-            if len(top) >= 2:
-                a, b = self.rng.sample(top, 2)
-                chosen = a[1] if a[0] >= b[0] else b[1]
-            else:
-                chosen = top[0][1]
+            chosen = self._power_of_two(eligible, req)
         METRICS.inc_pick()
         METRICS.observe_duration("pick", time.perf_counter() - t0)
         return chosen
@@ -265,12 +260,19 @@ class Router:
             return float("-inf")
         return total
 
+    def _power_of_two(self, eligible: Sequence[tuple[Worker, Snapshot]], req: Request) -> Worker:
+        if len(eligible) < 2:
+            return eligible[0][0]
+        a, b = self.rng.sample(list(eligible), 2)
+        if _slide_score(a[1], req) >= _slide_score(b[1], req):
+            return a[0]
+        return b[0]
+
     @staticmethod
-    def _load_key(snap: Snapshot) -> tuple[int, int]:
-        load = snap.tokens_in_flight
-        if load is None:
+    def _load_key(snap: Snapshot) -> tuple[int, float]:
+        if snap.waiting is None and snap.running is None and snap.kv_free_ratio is None:
             return (1, 10**12)
-        return (0, load)
+        return (0, _engine_load(snap))
 
     @staticmethod
     def _queue_wait_s(snap: Snapshot) -> float:
@@ -286,5 +288,19 @@ class Router:
             if snap.kv_free_ratio is not None and snap.kv_free_ratio < (1.0 - KV_SATURATION):
                 return "kv_free"
         return "no_eligible_pod"
+
+def _engine_load(snap: Snapshot) -> float:
+    waiting = float(snap.waiting or 0)
+    running = float(snap.running or 0)
+    usage = 0.0 if snap.kv_free_ratio is None else max(0.0, 1.0 - float(snap.kv_free_ratio))
+    return score_load(waiting, running, usage)
+
+
+def _slide_score(snap: Snapshot, req: Request) -> float:
+    matched = 0
+    if snap.prefix_tokens and req.prefix_hash:
+        matched = int(snap.prefix_tokens.get(req.prefix_hash, 0))
+    return place_score(matched, req.prompt_tokens, _engine_load(snap))
+
 
 plan = plan_replicas

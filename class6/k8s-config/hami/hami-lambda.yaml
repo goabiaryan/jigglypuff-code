@@ -7,6 +7,9 @@ metadata:
     phase: prefill
 spec:
   replicas: 1
+  progressDeadlineSeconds: 1800
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: vllm-prefill
@@ -58,6 +61,20 @@ spec:
           ports:
             - containerPort: 8000
               hostPort: 8000
+          startupProbe:
+            httpGet:
+              path: /v1/models
+              port: 8000
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 90
+          readinessProbe:
+            httpGet:
+              path: /v1/models
+              port: 8000
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
           resources:
             limits:
               nvidia.com/gpu: "1"
@@ -73,6 +90,9 @@ metadata:
     phase: decode
 spec:
   replicas: 1
+  progressDeadlineSeconds: 1800
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: vllm-decode
@@ -107,7 +127,7 @@ spec:
             - --max-model-len
             - "2048"
             - --gpu-memory-utilization
-            - "0.50"
+            - "0.90"
             - --tensor-parallel-size
             - "1"
             - --pipeline-parallel-size
@@ -124,6 +144,20 @@ spec:
           ports:
             - containerPort: 8000
               hostPort: 8001
+          startupProbe:
+            httpGet:
+              path: /v1/models
+              port: 8000
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 90
+          readinessProbe:
+            httpGet:
+              path: /v1/models
+              port: 8000
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
           resources:
             limits:
               nvidia.com/gpu: "1"
@@ -136,6 +170,8 @@ metadata:
   name: mooncake-store
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: mooncake-store

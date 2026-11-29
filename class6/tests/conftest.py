@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from gateway.metrics import METRICS
+from store.cache import reset_store
 
 ROOT = Path(__file__).resolve().parents[1]
 TRACES = ROOT / "traces"
@@ -17,6 +18,8 @@ def _reset_metrics(request: pytest.FixtureRequest) -> None:
     os.environ.pop("MOONCAKE_URL", None)
     os.environ.pop("KV_BACKEND", None)
     os.environ.pop("LAB_SPLIT", None)
+    saved_redis = os.environ.pop("REDIS_URL", None)
+    reset_store()
     saved: dict[str, str | None] = {}
     if request.node.get_closest_marker("lambda") is None:
         for key in ("PREFILL_URLS", "DECODE_URLS", "OVERFLOW_BASE_URL", "OVERFLOW_API_KEY"):
@@ -24,6 +27,9 @@ def _reset_metrics(request: pytest.FixtureRequest) -> None:
     METRICS.reset()
     yield
     METRICS.reset()
+    reset_store()
     for key, value in saved.items():
         if value is not None:
             os.environ[key] = value
+    if saved_redis is not None:
+        os.environ["REDIS_URL"] = saved_redis

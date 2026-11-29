@@ -12,6 +12,7 @@ from gateway.admission import Gateway
 from gateway.metrics import METRICS, Metrics
 from router.pools import build_pools
 from gateway.types import request_from_openai
+from store.cache import get_store
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -88,6 +89,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = self.path.split("?", 1)[0]
+        if path == "/logs":
+            body = json.dumps({"errors": get_store().recent_errors(50)}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if path == "/metrics":
             self.gateway.refresh_metrics()
             body = self.metrics.render().encode("utf-8")

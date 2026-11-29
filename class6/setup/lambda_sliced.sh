@@ -30,13 +30,14 @@ echo $! >/tmp/mooncake.pid
 
 wait_http() {
   local url="$1" n=0
-  until curl -sf "$url" >/dev/null 2>&1; do
+  # Cold start downloads weights and compiles. 180 * 5s = 15 minutes.
+  until curl -sf --max-time 5 "$url" >/dev/null 2>&1; do
     n=$((n + 1))
-    if [[ "$n" -gt 90 ]]; then
+    if [[ "$n" -gt 180 ]]; then
       echo "timeout waiting for $url"
       return 1
     fi
-    sleep 2
+    sleep 5
   done
 }
 

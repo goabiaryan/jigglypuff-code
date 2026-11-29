@@ -4,6 +4,9 @@ metadata:
   name: orch-serve
 spec:
   replicas: 1
+  progressDeadlineSeconds: 900
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: orch-serve
@@ -45,9 +48,25 @@ spec:
               value: http://mooncake-store:50051
             - name: TRACE_PATH
               value: /lab/traces/requests.jsonl
+            - name: REDIS_URL
+              value: redis://redis:6379/0
           ports:
             - containerPort: 8080
               hostPort: 8080
+          startupProbe:
+            httpGet:
+              path: /metrics
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
           volumeMounts:
             - name: lab
               mountPath: /lab

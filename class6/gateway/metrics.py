@@ -6,7 +6,19 @@ from typing import Iterable
 from gateway.types import Snapshot
 
 SHED_REASONS = frozenset(
-    {"tenant_tokens", "timeout_queue", "kv_free", "p99_spread", "no_eligible_pod"}
+    {
+        "tenant_tokens",
+        "timeout_queue",
+        "kv_free",
+        "kv_pressure",
+        "queue_depth",
+        "no_headroom",
+        "no_signal",
+        "deadline_unmeetable",
+        "p99_spread",
+        "no_eligible_pod",
+        "slice_oom",
+    }
 )
 
 LATENCY_BUCKETS = (

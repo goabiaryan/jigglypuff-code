@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Class 6 Redis</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font: 15px/1.45 ui-sans-serif, system-ui, sans-serif; background: #16141c; color: #efeaf6; }
+    header, main { max-width: 980px; margin: 0 auto; padding: 20px 16px; }
+    header { padding-bottom: 0; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    h2 { font-size: 15px; margin: 28px 0 8px; color: #d7c6ef; }
+    p, .muted { color: #b7adc4; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; background: #221e2b; border-radius: 8px; overflow: hidden; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #322b3d; vertical-align: top; }
+    th { color: #cbb6e6; font-weight: 600; }
+    tr:last-child td { border-bottom: 0; }
+    .err { color: #ffb4b4; }
+    .ok { color: #b6f0c2; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Class 6 Redis</h1>
+    <p class="muted">Fleet, queue, prefix history, and refusals from <code id="url">…</code>. Refreshes every 2 seconds.</p>
+    <p id="status" class="muted">Loading…</p>
+  </header>
+  <main>
+    <h2>Fleet <code>class6:fleet</code></h2>
+    <div id="fleet"></div>
+    <h2>Error log <code>class6:logs:errors</code></h2>
+    <div id="errors"></div>
+    <h2>Queue <code>class6:queue</code></h2>
+    <div id="queue"></div>
+    <h2>Prefix history <code>class6:prefix:*</code></h2>
+    <div id="prefix"></div>
+  </main>
+  <script>
+    const esc = (value) => String(value ?? "").replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]));
+    const table = (headers, rows) => {
+      if (!rows.length) return "<p class='muted'>Empty.</p>";
+      const head = headers.map((h) => `<th>${esc(h)}</th>`).join("");
+      const body = rows.map((row) => `<tr>${row.map((cell) => `<td>${esc(cell)}</td>`).join("")}</tr>`).join("");
+      return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+    };
+    const age = (scrapedAt) => {
+      if (!scrapedAt) return "";
+      const seconds = Math.max(0, Date.now() / 1000 - Number(scrapedAt));
+      return `${seconds.toFixed(1)}s`;
+    };
+
+    async function paint() {
+      const status = document.getElementById("status");
+      try {
+        const snap = await fetch("/snapshot").then((res) => res.json());
+        document.getElementById("url").textContent = snap.redis_url;
+        status.textContent = snap.ok ? "Connected." : snap.error;
+        status.className = snap.ok ? "ok" : "err";
+        document.getElementById("fleet").innerHTML = table(
+          ["pod", "running", "waiting", "kv", "prefix hit/query", "healthy", "age"],
+          (snap.fleet || []).map((row) => [
+            row.pod_id,
+            row.running,
+            row.waiting,
+            row.kv_cache_usage,
+            `${row.prefix_hits}/${row.prefix_queries}`,
+            row.healthy,
+            age(row.scraped_at),
+          ]),
+        );
+        document.getElementById("errors").innerHTML = table(
+          ["status", "reason", "tenant", "request"],
+          (snap.errors || []).map((row) => [row.status, row.reason, row.tenant, row.request_id]),
+        );
+        document.getElementById("queue").innerHTML = table(
+          ["request", "tenant", "deadline"],
+          (snap.queue || []).map((row) => [row.request_id, row.tenant, row.deadline]),
+        );
+        document.getElementById("prefix").innerHTML = table(
+          ["pod", "prefix", "tokens"],
+          (snap.prefix || []).map((row) => [row.pod, row.prefix, row.tokens]),
+        );
+      } catch (err) {
+        status.textContent = err.message;
+        status.className = "err";
+      }
+    }
+    paint();
+    setInterval(paint, 2000);
+  </script>
+</body>
+</html>

@@ -2,6 +2,7 @@ persistence:
   enabled: false
 service:
   type: NodePort
+  nodePort: 31495
 sidecar:
   dashboards:
     enabled: true

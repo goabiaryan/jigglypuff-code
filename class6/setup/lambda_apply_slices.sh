@@ -19,17 +19,20 @@ else
   kubectl apply -f "$MANIFEST"
 fi
 
+kubectl apply -f "$ROOT/k8s-config/store/redis.yaml"
 kubectl apply -f "$ROOT/k8s-config/gateway/orch-serve.yaml"
 kubectl apply -f "$ROOT/k8s-config/router/keda-prefill.yaml"
 kubectl apply -f "$ROOT/k8s-config/router/keda-decode.yaml"
 kubectl apply -f "$ROOT/k8s-config/ui/open-webui.yaml"
 
 echo "== waiting for workloads =="
-kubectl rollout status deploy/vllm-prefill --timeout=30m || true
-kubectl rollout status deploy/vllm-decode --timeout=30m || true
-kubectl rollout status deploy/mooncake-store --timeout=3m || true
-kubectl rollout status deploy/orch-serve --timeout=5m || true
-kubectl rollout status deploy/open-webui --timeout=5m || true
+# Ready means the HTTP probe succeeded. vLLM stays unready through weight load and compile (up to 15m).
+kubectl rollout status deploy/vllm-prefill --timeout=30m
+kubectl rollout status deploy/vllm-decode --timeout=30m
+kubectl rollout status deploy/mooncake-store --timeout=3m
+kubectl rollout status deploy/redis --timeout=2m
+kubectl rollout status deploy/orch-serve --timeout=15m
+kubectl rollout status deploy/open-webui --timeout=15m
 
 echo
 kubectl get deploy,svc,scaledobject

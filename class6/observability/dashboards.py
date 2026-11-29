@@ -55,6 +55,8 @@ METRIC_NAMES = {
         "vllm:kv_cache_usage_perc",
         "vllm:num_requests_running",
         "vllm:num_requests_waiting",
+        "vllm:num_requests_waiting_by_reason",
+        "vllm:request_queue_time_seconds",
         "vllm:time_to_first_token_seconds",
         "vllm:inter_token_latency_seconds",
         "vllm:e2e_request_latency_seconds",
@@ -306,7 +308,7 @@ def vllm() -> dict:
         [
             _panel(1, "GPU KV cache %", "vllm:kv_cache_usage_perc or vllm:gpu_cache_usage_perc", legend="{{instance}}", x=0, y=0, w=12, h=8),
             _panel(2, "Running / waiting", "vllm:num_requests_running", legend="running", x=12, y=0, w=12, h=8),
-            _panel(3, "Waiting", "vllm:num_requests_waiting", legend="waiting", x=0, y=8, w=12, h=8),
+            _panel(3, "Waiting", "vllm:num_requests_waiting or vllm:num_requests_waiting_by_reason", legend="waiting", x=0, y=8, w=12, h=8),
             _panel(
                 4,
                 "TTFT p95",
@@ -331,6 +333,15 @@ def vllm() -> dict:
                 "histogram_quantile(0.95, sum by (le) (rate(vllm:e2e_request_latency_seconds_bucket[5m])))",
                 x=12,
                 y=16,
+                w=12,
+                h=8,
+            ),
+            _panel(
+                12,
+                "Engine queue time p95",
+                "histogram_quantile(0.95, sum by (le) (rate(vllm:request_queue_time_seconds_bucket[5m])))",
+                x=0,
+                y=40,
                 w=12,
                 h=8,
             ),

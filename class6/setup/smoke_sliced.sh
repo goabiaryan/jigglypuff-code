@@ -7,10 +7,24 @@ TEXT="${TEXT%%,*}"
 VISION="${VISION%%,*}"
 TEXT="${TEXT//YOUR_LAMBDA_IP/127.0.0.1}"
 VISION="${VISION//YOUR_LAMBDA_IP/127.0.0.1}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+wait_http() {
+  local url="$1" n=0
+  until curl -sf --max-time 5 "$url" >/dev/null 2>&1; do
+    n=$((n + 1))
+    if [[ "$n" -ge 90 ]]; then
+      echo "timeout waiting for $url" >&2
+      return 1
+    fi
+    echo "waiting for $url ($n/90)"
+    sleep 10
+  done
+}
 
 echo "== two models =="
-curl -sf "${TEXT}/v1/models" >/dev/null
-curl -sf "${VISION}/v1/models" >/dev/null
+wait_http "${TEXT}/v1/models"
+wait_http "${VISION}/v1/models"
 echo "text ${TEXT}  vision ${VISION}"
 
 echo "== nvidia-smi (expect two compute procs) =="
@@ -24,7 +38,11 @@ export TEXT_MODEL="${TEXT_MODEL:-Qwen/Qwen2.5-3B-Instruct}"
 export VISION_MODEL="${VISION_MODEL:-Qwen/Qwen2.5-VL-3B-Instruct}"
 export TRACE_PATH="${TRACE_PATH:-traces/requests.jsonl}"
 
-python - <<'PY'
+PY="python3"
+if [[ -x "$ROOT/.venv/bin/python" ]]; then
+  PY="$ROOT/.venv/bin/python"
+fi
+"$PY" - <<'PY'
 from router.overflow import Overflow
 from router.router import Router
 from gateway.admission import Gateway
@@ -47,7 +65,7 @@ def ping(name: str, capability: str) -> None:
             prompt_tokens=16,
             max_new_tokens=4,
             prefix_hash="lab",
-            timeout_s=60.0,
+            timeout_s=120.0,
             tenant="lab",
             capability=capability,
         )
