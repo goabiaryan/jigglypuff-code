@@ -1,7 +1,5 @@
 # Class 6
 
-Class 9b stack plus three new files:
-
 - `kernels/engineering.py` — attention kernel HBM / tile / paged gather
 - `router/kv_eviction.py` — which prefixes die when a worker is over KV budget
 - `router/warmup.py` — faster replica warmup (fewer graphs, compile cache, prefix seed)
