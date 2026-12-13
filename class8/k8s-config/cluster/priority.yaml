@@ -1,0 +1,26 @@
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: platform-critical
+value: 1000000
+preemptionPolicy: Never
+globalDefault: false
+description: Redis, the gateway, and Mooncake. Scheduler preemption stays off so a pending queue pod cannot evict vLLM mid-compile. Under node pressure the kubelet still sheds the lower classes first.
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: inference
+value: 100000
+preemptionPolicy: Never
+globalDefault: false
+description: Prefill and decode.
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: interactive
+value: 10000
+preemptionPolicy: Never
+globalDefault: false
+description: Open WebUI. First to go when the node is under pressure.

@@ -1,0 +1,18 @@
+[Unit]
+Description=Jigglypuff gateway autoheal
+After=k3s.service
+
+[Service]
+Type=oneshot
+WorkingDirectory={{ class8_remote }}
+Environment=PYTHONPATH={{ class8_remote }}
+Environment=KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+Environment=AUTOHEAL_REBOOT={% if autoheal_reboot | bool %}true{% else %}false{% endif %}
+Environment=AUTOHEAL_RESTART_K3S={% if autoheal_restart_k3s | bool %}true{% else %}false{% endif %}
+Environment=AUTOHEAL_NOT_READY_S={{ autoheal_not_ready_s }}
+Environment=AUTOHEAL_CRASH_RESTARTS={{ autoheal_crash_restarts }}
+Environment=AUTOHEAL_COOLDOWN_S={{ autoheal_cooldown_s }}
+Environment=AUTOHEAL_MAX_RESTARTS={{ autoheal_max_restarts }}
+Environment=AUTOHEAL_MAX_REBOOTS={{ autoheal_max_reboots }}
+Environment=AUTOHEAL_STATE=/var/lib/jigglypuff/autoheal-status.json
+ExecStart=/usr/bin/python3 -m cluster.autoheal --once

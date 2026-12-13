@@ -1,0 +1,25 @@
+---
+- name: healer state dir
+  ansible.builtin.file:
+    path: /var/lib/jigglypuff
+    state: directory
+    mode: "0755"
+
+- name: healer service
+  ansible.builtin.template:
+    src: jigglypuff-autoheal.service.j2
+    dest: /etc/systemd/system/jigglypuff-autoheal.service
+    mode: "0644"
+
+- name: healer timer
+  ansible.builtin.template:
+    src: jigglypuff-autoheal.timer.j2
+    dest: /etc/systemd/system/jigglypuff-autoheal.timer
+    mode: "0644"
+
+- name: enable the healer
+  ansible.builtin.systemd:
+    name: jigglypuff-autoheal.timer
+    enabled: true
+    state: started
+    daemon_reload: true

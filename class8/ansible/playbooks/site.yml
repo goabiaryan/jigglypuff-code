@@ -1,0 +1,12 @@
+---
+- name: converge the gateway node
+  hosts: gpu
+  become: true
+  roles:
+    - baseline
+    - k3s
+    - charts
+    - platform
+    - autoheal
+    - role: observability
+      tags: [day2, never]

@@ -1,0 +1,8 @@
+---
+- name: HAMi and KEDA
+  ansible.builtin.command: bash {{ role_path }}/files/install_charts.sh
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+    HAMI_VERSION: "{{ hami_chart_version }}"
+  register: charts
+  changed_when: "'already Ready' not in charts.stdout or 'Charts are up' in charts.stdout"

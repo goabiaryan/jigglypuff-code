@@ -1,0 +1,12 @@
+class7_remote: /home/ubuntu/class7
+class8_remote: /home/ubuntu/class8
+
+hami_chart_version: "2.9.0"
+
+autoheal_reboot: false
+autoheal_restart_k3s: true
+autoheal_not_ready_s: 300
+autoheal_crash_restarts: 5
+autoheal_cooldown_s: 3600
+autoheal_max_restarts: 3
+autoheal_max_reboots: 1

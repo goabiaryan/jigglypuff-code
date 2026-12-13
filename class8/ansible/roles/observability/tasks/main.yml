@@ -1,0 +1,9 @@
+---
+- name: Prometheus, Grafana, DCGM, alert rules
+  ansible.builtin.command: bash {{ role_path }}/files/install_observability.sh
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+    CLASS7: "{{ class7_remote }}"
+    CLASS8: "{{ class8_remote }}"
+  register: day2
+  changed_when: "'Day 2 is up' in day2.stdout"

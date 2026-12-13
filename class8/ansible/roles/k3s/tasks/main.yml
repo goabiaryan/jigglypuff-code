@@ -1,0 +1,48 @@
+---
+- name: k3s config dir
+  ansible.builtin.file:
+    path: /etc/rancher/k3s
+    state: directory
+    mode: "0755"
+
+- name: k3s config
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: /etc/rancher/k3s/config.yaml
+    mode: "0644"
+  notify: restart k3s
+
+- name: install k3s
+  ansible.builtin.shell: |
+    set -euo pipefail
+    if [[ -x /usr/local/bin/k3s || -x /usr/bin/k3s ]]; then
+      echo already-installed
+    else
+      curl -sfL https://get.k3s.io | sh -
+      echo installed
+    fi
+  args:
+    executable: /bin/bash
+  register: k3s_install
+  changed_when: k3s_install.stdout | trim == "installed"
+
+- name: restart k3s before the charts if the config changed
+  ansible.builtin.meta: flush_handlers
+
+- name: wait for the node
+  ansible.builtin.command: kubectl wait --for=condition=Ready node --all --timeout=180s
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false
+
+- name: label the node for the device plugin
+  ansible.builtin.shell: |
+    set -euo pipefail
+    for node in $(kubectl get nodes -o name); do
+      kubectl label "$node" gpu=on --overwrite
+    done
+  args:
+    executable: /bin/bash
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false

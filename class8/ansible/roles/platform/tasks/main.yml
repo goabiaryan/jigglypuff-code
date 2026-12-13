@@ -1,0 +1,87 @@
+---
+- name: sync class7 and class8 onto the node
+  ansible.builtin.command:
+    argv:
+      - "{{ playbook_dir }}/../../setup/sync_trees.sh"
+      - "{{ ansible_user }}@{{ ansible_host }}"
+      - "{{ ansible_ssh_private_key_file }}"
+  delegate_to: localhost
+  become: false
+  changed_when: true
+
+- name: data plane and cluster policy
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+    HF_TOKEN: "{{ lookup('env', 'HF_TOKEN') }}"
+  block:
+    - name: huggingface token
+      ansible.builtin.shell: |
+        kubectl create secret generic hf-token \
+          --from-literal=token="$HF_TOKEN" \
+          --dry-run=client -o yaml | kubectl apply -f -
+      when: lookup('env', 'HF_TOKEN') | length > 0
+      no_log: true
+      changed_when: true
+
+    - name: directory for the redis AOF
+      ansible.builtin.file:
+        path: /var/lib/jigglypuff/redis
+        state: directory
+        owner: "999"
+        group: "999"
+        mode: "0755"
+
+    - name: HAMi slices from the class7 manifest
+      ansible.builtin.shell: |
+        python3 {{ class8_remote }}/cluster/slice.py \
+          --manifest {{ class7_remote }}/k8s-config/hami/hami-lambda.yaml \
+          | kubectl apply -f -
+      args:
+        executable: /bin/bash
+      register: slices
+      changed_when: "'configured' in slices.stdout or 'created' in slices.stdout"
+
+    - name: class7 workloads
+      ansible.builtin.command: kubectl apply -f {{ item }}
+      loop:
+        - "{{ class7_remote }}/k8s-config/store/redis.yaml"
+        - "{{ class7_remote }}/k8s-config/gateway/orch-serve.yaml"
+        - "{{ class7_remote }}/k8s-config/router/keda-prefill.yaml"
+        - "{{ class7_remote }}/k8s-config/router/keda-decode.yaml"
+        - "{{ class7_remote }}/k8s-config/ui/open-webui.yaml"
+      register: applied
+      changed_when: "'configured' in applied.stdout or 'created' in applied.stdout"
+
+    - name: namespace policy and disruption budget
+      ansible.builtin.command: kubectl apply -f {{ item }}
+      loop:
+        - "{{ class8_remote }}/k8s-config/cluster/namespace.yaml"
+        - "{{ class8_remote }}/k8s-config/cluster/priority.yaml"
+        - "{{ class8_remote }}/k8s-config/cluster/pdb.yaml"
+      register: policy
+      changed_when: "'configured' in policy.stdout or 'created' in policy.stdout"
+
+    - name: priority and redis durability
+      ansible.builtin.command: >-
+        kubectl patch deployment {{ item }}
+        --patch-file {{ class8_remote }}/k8s-config/cluster/patches/{{ item }}.yaml
+      loop:
+        - redis
+        - orch-serve
+        - mooncake-store
+        - vllm-prefill
+        - vllm-decode
+        - open-webui
+      register: patched
+      changed_when: "'patched' in patched.stdout"
+
+    - name: wait for the data plane
+      ansible.builtin.command: kubectl rollout status deploy/{{ item.name }} --timeout={{ item.timeout }}
+      loop:
+        - { name: vllm-prefill, timeout: 30m }
+        - { name: vllm-decode, timeout: 30m }
+        - { name: mooncake-store, timeout: 3m }
+        - { name: redis, timeout: 2m }
+        - { name: orch-serve, timeout: 15m }
+        - { name: open-webui, timeout: 15m }
+      changed_when: false

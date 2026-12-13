@@ -1,0 +1,23 @@
+---
+- name: run the healer once
+  hosts: gpu
+  become: true
+  tasks:
+    - name: autoheal
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -m
+          - cluster.autoheal
+          - --once
+      args:
+        chdir: "{{ class8_remote }}"
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+        PYTHONPATH: "{{ class8_remote }}"
+      register: heal
+      changed_when: "'\"action\":' in heal.stdout"
+
+    - name: show the status
+      ansible.builtin.debug:
+        msg: "{{ heal.stdout_lines }}"

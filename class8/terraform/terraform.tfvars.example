@@ -1,0 +1,11 @@
+region_name         = "us-west-1"
+instance_type_name  = "gpu_1x_a10"
+instance_name       = "jigglypuff-gateway"
+ssh_key_name        = "laptop"
+create_ssh_key      = false
+ssh_private_key_path = "~/.ssh/id_ed25519"
+file_system_names   = []
+
+# Upload a key on this apply instead of reusing one already in the account:
+# create_ssh_key = true
+# ssh_public_key = "ssh-ed25519 AAAA... you@laptop"

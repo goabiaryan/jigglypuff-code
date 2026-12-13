@@ -1,0 +1,17 @@
+---
+- name: packages
+  ansible.builtin.apt:
+    name:
+      - curl
+      - ca-certificates
+      - python3
+      - rsync
+    state: present
+    update_cache: true
+  when: ansible_os_family == "Debian"
+
+- name: nvidia-smi
+  ansible.builtin.command: nvidia-smi -L
+  register: nvidia
+  changed_when: false
+  failed_when: nvidia.rc != 0
